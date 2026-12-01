@@ -212,3 +212,72 @@ EXEC spUlekanne @Summa = 100;
 
 SELECT * FROM tblArveldusarve;
 SELECT * FROM tblHoiusarve;
+
+
+-- osa 3
+CREATE TABLE tblLadu
+(
+ToodeId int PRIMARY KEY NOT NULL,
+Nimetus nvarchar(50),
+Hind decimal(10,2),
+Kogus int CHECK (Kogus >= 0)
+);
+
+CREATE TABLE tblTellimus
+(
+TellimusId int PRIMARY KEY NOT NULL,
+ToodeId int,
+Nimetus nvarchar(50),
+Kogus int
+);
+
+INSERT INTO tblLadu
+VALUES (1, 'Klaviatuur', 49.99, 10),
+(2, 'Hiir', 29.99, 15),
+(3, 'Monitor', 199.99, 5);
+
+INSERT INTO tblTellimus
+VALUES (1, 1, 'Klaviatuur', 0),
+(2, 2, 'Hiir', 0),
+(3, 3, 'Monitor', 0);
+
+SELECT * FROM tblLadu;
+SELECT * FROM tblTellimus;
+
+
+CREATE PROCEDURE spOstaToode
+    @ToodeId int,
+    @Kogus int
+AS
+BEGIN
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        UPDATE tblTellimus
+        SET Kogus = Kogus + @Kogus
+        WHERE ToodeId = @ToodeId;
+
+        UPDATE tblLadu
+        SET Kogus = Kogus - @Kogus
+        WHERE ToodeId = @ToodeId;
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        ROLLBACK TRANSACTION;
+
+        SELECT ERROR_MESSAGE();
+    END CATCH
+END;
+
+EXEC spOstaToode @ToodeId = 1, @Kogus = 3;
+
+SELECT * FROM tblLadu;
+SELECT * FROM tblTellimus;
+
+
+
+EXEC spOstaToode @ToodeId = 1, @Kogus = 20;
+
+SELECT * FROM tblLadu;
+SELECT * FROM tblTellimus;
